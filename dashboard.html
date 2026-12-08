@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3b82f6">
+  <link rel="manifest" href="manifest.json">
+  <title>Analytics Dashboard • Push-Up Tracker</title>
+  <style>
+    :root { --bg: #090d16; --card-bg: #131b2e; --card-bg-alt: #0f1626; --card-border: #1f2d4a; --accent-primary: #3b82f6; --accent-sky: #38bdf8; --accent-green: #10b981; --accent-amber: #f59e0b; --accent-purple: #a855f7; --accent-red: #ef4444; --text-main: #f1f5f9; --text-muted: #94a3b8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg); color: var(--text-main); min-height: 100vh; padding: 20px 24px 48px 24px; display: flex; flex-direction: column; align-items: center; }
+    .container { width: 100%; max-width: 1280px; display: flex; flex-direction: column; gap: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--card-border); flex-wrap: wrap; gap: 14px; }
+    .header-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .back-btn { background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-main); padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .back-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .page-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .action-btn { background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-muted); padding: 8px 13px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .action-btn:hover { color: var(--text-main); border-color: var(--accent-primary); }
+    .action-btn.demo-active { border-color: rgba(245, 158, 11, 0.5); color: var(--accent-amber); background: rgba(245, 158, 11, 0.1); }
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .timeframe-tabs { display: inline-flex; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 4px; gap: 4px; }
+    .tab-btn { background: transparent; border: none; color: var(--text-muted); padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--accent-primary); color: #fff; }
+    .period-range-label { font-size: 13px; color: var(--text-muted); font-weight: 600; background: var(--card-bg); border: 1px solid var(--card-border); padding: 7px 14px; border-radius: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    @media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); }
+    .delta-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; font-family: monospace; }
+    .delta-up { background: rgba(16, 185, 129, 0.14); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .delta-down { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .delta-neutral { background: rgba(148, 163, 184, 0.12); color: var(--text-muted); border: 1px solid rgba(148, 163, 184, 0.25); }
+    .kpi-value { font-size: 32px; font-weight: 800; font-family: monospace; letter-spacing: -1px; color: var(--text-main); }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); }
+    .charts-row { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
+    @media (max-width: 980px) { .charts-row { grid-template-columns: 1fr; } }
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+    .card-title { font-size: 16px; font-weight: 800; color: var(--text-main); }
+    .card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .metric-toggle { display: inline-flex; background: var(--card-bg-alt); border: 1px solid var(--card-border); border-radius: 10px; padding: 3px; }
+    .metric-toggle button { background: transparent; border: none; color: var(--text-muted); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 7px; cursor: pointer; }
+    .metric-toggle button.active { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .chart-wrapper { position: relative; width: 100%; height: 250px; margin-top: 4px; }
+    .chart-tooltip { position: absolute; pointer-events: none; background: #0b1120; border: 1px solid var(--accent-primary); border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--text-main); display: none; z-index: 20; white-space: nowrap; }
+    .variant-layout { display: flex; flex-direction: column; gap: 16px; flex-grow: 1; justify-content: center; }
+    .donut-wrap { display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; }
+    .variant-legend { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 180px; }
+    .legend-item { display: flex; flex-direction: column; gap: 4px; }
+    .legend-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+    .legend-name { display: flex; align-items: center; gap: 6px; color: var(--text-main); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .legend-bar-track { width: 100%; height: 6px; border-radius: 9999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+    .legend-bar-fill { height: 100%; border-radius: 9999px; }
+    .insights-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 1080px) { .insights-grid { grid-template-columns: 1fr; } }
+    .stat-list { display: flex; flex-direction: column; gap: 10px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--card-bg-alt); border: 1px solid rgba(255, 255, 255, 0.04); font-size: 13px; }
+    .stat-row-label { color: var(--text-muted); font-weight: 600; }
+    .stat-row-val { font-family: monospace; font-weight: 700; color: var(--text-main); text-align: right; }
+    .stat-row-sub { display: block; font-size: 11px; color: var(--text-muted); font-family: sans-serif; font-weight: 500; }
+    .dow-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 80px; padding-top: 12px; margin-top: 8px; }
+    .dow-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .dow-bar { width: 100%; max-width: 24px; border-radius: 6px 6px 2px 2px; background: var(--accent-primary); min-height: 4px; }
+    .dow-lbl { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+    .comp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .comp-table th { text-align: left; color: var(--text-muted); font-weight: 700; padding: 8px 6px; border-bottom: 1px solid var(--card-border); text-transform: uppercase; font-size: 11px; }
+    .comp-table td { padding: 10px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); font-family: monospace; }
+    .comp-table td:first-child { font-family: inherit; font-weight: 700; color: var(--text-main); }
+    .heatmap-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .month-nav-btn { background: var(--card-bg-alt); border: 1px solid var(--card-border); color: var(--text-main); padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-day-name { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); padding-bottom: 4px; }
+    .cal-cell { aspect-ratio: 1.4; min-height: 44px; border-radius: 10px; background: var(--card-bg-alt); border: 1px solid rgba(255, 255, 255, 0.04); padding: 6px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; }
+    .cal-cell.empty { background: transparent; border-color: transparent; }
+    .cal-cell.lvl-1 { background: rgba(59, 130, 246, 0.18); border-color: rgba(59, 130, 246, 0.35); }
+    .cal-cell.lvl-2 { background: rgba(59, 130, 246, 0.35); border-color: rgba(59, 130, 246, 0.55); }
+    .cal-cell.lvl-3 { background: rgba(16, 185, 129, 0.28); border-color: rgba(16, 185, 129, 0.55); }
+    .cal-cell.lvl-4 { background: rgba(16, 185, 129, 0.48); border-color: var(--accent-green); }
+    .cal-date-num { font-weight: 700; color: var(--text-muted); }
+    .cal-cell.has-data .cal-date-num { color: var(--text-main); }
+    .cal-reps-val { font-family: monospace; font-weight: 800; font-size: 12px; color: #fff; text-align: right; }
+    .table-scroll { overflow-x: auto; }
+    .sessions-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sessions-table th { text-align: left; padding: 10px 12px; color: var(--text-muted); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--card-border); }
+    .sessions-table td { padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); color: var(--text-main); }
+    .mono { font-family: monospace; }
+    .pill-mini { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+    .empty-banner { background: rgba(59, 130, 246, 0.08); border: 1px dashed rgba(59, 130, 246, 0.4); border-radius: 16px; padding: 24px; text-align: center; display: none; }
+    .empty-banner.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <a href="index.html" class="back-btn">← Back to Tracker</a>
+        <div><h1 class="page-title">Workout Analytics Dashboard</h1></div>
+      </div>
+      <div class="header-actions">
+        <button id="dashSyncBtn" class="action-btn" style="border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7;">🔄 Sync</button>
+        <button id="demoToggleBtn" class="action-btn">✨ Load Sample Data</button>
+        <button id="exportBtn" class="action-btn">⬇ Export JSON</button>
+        <button id="importBtn" class="action-btn">⬆ Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json" style="display: none;">
+      </div>
+    </header>
+
+    <div id="emptyBanner" class="empty-banner">
+      <div style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">No Workout History Found Yet</div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">Complete a session in the tracker and click <strong>End Session</strong>, or load sample data to explore.</p>
+      <button id="emptyLoadDemoBtn" class="action-btn demo-active" style="padding: 10px 18px; font-size: 13px;">✨ Load 30-Day Sample History</button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="timeframe-tabs" id="timeframeTabs">
+        <button class="tab-btn active" data-range="7d">Last 7 Days</button>
+        <button class="tab-btn" data-range="weekly">Weekly</button>
+        <button class="tab-btn" data-range="monthly">Monthly</button>
+        <button class="tab-btn" data-range="all">All Time</button>
+      </div>
+      <div id="periodRangeLabel" class="period-range-label">Showing: Last 7 Days</div>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Push-ups</span><span id="kpiPushupsDelta" class="delta-badge delta-neutral">—</span></div><div id="kpiPushupsVal" class="kpi-value">0</div><div id="kpiPushupsSub" class="kpi-sub">0 avg per session</div></div>
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Workouts & Sets</span><span id="kpiSessionsDelta" class="delta-badge delta-neutral">—</span></div><div id="kpiSessionsVal" class="kpi-value">0</div><div id="kpiSessionsSub" class="kpi-sub">0 sets across 0 active days</div></div>
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Time Trained</span><span id="kpiDurationDelta" class="delta-badge delta-neutral">—</span></div><div id="kpiDurationVal" class="kpi-value">0m</div><div id="kpiDurationSub" class="kpi-sub">0m avg session length</div></div>
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Avg Pace / Density</span><span id="kpiPaceDelta" class="delta-badge delta-neutral">—</span></div><div id="kpiPaceVal" class="kpi-value">0.0</div><div id="kpiPaceSub" class="kpi-sub">push-ups / min • Best: 0</div></div>
+    </section>
+
+    <section class="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <div><h2 id="trendChartTitle" class="card-title">Last 7 Days Volume</h2><p id="trendChartSubtitle" class="card-subtitle">Daily push-up reps completed</p></div>
+          <div class="metric-toggle" id="chartMetricToggle"><button class="active" data-metric="pushups">Push-ups</button><button data-metric="duration">Minutes</button></div>
+        </div>
+        <div class="chart-wrapper" id="trendChartContainer"><svg id="trendSvg" width="100%" height="100%"></svg><div id="chartTooltip" class="chart-tooltip"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title">Variant Breakdown</h2><p class="card-subtitle">Reps & sets by push-up type</p></div></div>
+        <div class="variant-layout" id="variantLayout"></div>
+      </div>
+    </section>
+
+    <section class="insights-grid">
+      <div class="card">
+        <div class="card-header">
+          <div><h2 class="card-title">Consistency & Streaks</h2><p class="card-subtitle">Cadence-aware streaks & weekly rhythm</p></div>
+          <select id="streakGapSelect" style="background: var(--card-bg-alt); border: 1px solid var(--card-border); color: var(--text-main); border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700;">
+            <option value="1">Daily (1d)</option><option value="2">Every 2d</option><option value="3" selected>Every 2–3d</option>
+          </select>
+        </div>
+        <div class="stat-list">
+          <div class="stat-row"><span class="stat-row-label">Current Streak</span><span id="statCurrentStreak" class="stat-row-val">0 workouts</span></div>
+          <div class="stat-row"><span class="stat-row-label">Longest Streak</span><span id="statLongestStreak" class="stat-row-val">0 workouts</span></div>
+          <div class="stat-row"><span class="stat-row-label">Avg Gap / Fav Time</span><span id="statFavTime" class="stat-row-val">—</span></div>
+        </div>
+        <div style="margin-top: 14px;"><div class="kpi-label" style="margin-bottom: 4px;">Activity by Day of Week</div><div id="dowBars" class="dow-bars"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title">Period Comparison</h2><p class="card-subtitle">Current vs previous periods</p></div></div>
+        <table class="comp-table"><thead><tr><th>Window</th><th>Push-ups</th><th>Sessions</th><th>Change</th></tr></thead><tbody id="comparisonTableBody"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><h2 class="card-title">Personal Records (PRs)</h2><p class="card-subtitle">All-time peak performances</p></div></div>
+        <div class="stat-list" id="prList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="heatmap-header">
+        <div><h2 class="card-title">Monthly Activity Heatmap</h2><p class="card-subtitle">Daily push-up intensity across the month</p></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button id="prevMonthBtn" class="month-nav-btn">◀ Prev</button>
+          <span id="calendarMonthLabel" class="mono" style="font-size: 14px; font-weight: 800; min-width: 120px; text-align: center;">Nov 2026</span>
+          <button id="nextMonthBtn" class="month-nav-btn">Next ▶</button>
+        </div>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><div><h2 class="card-title">Sessions in Selected Period</h2><p class="card-subtitle">Detailed log for the active filter</p></div></div>
+      <div class="table-scroll"><table class="sessions-table"><thead><tr><th>Date</th><th>Time</th><th>Duration</th><th>Sets</th><th>Push-ups</th><th>Pace</th><th>Top Variant</th></tr></thead><tbody id="sessionsTableBody"></tbody></table></div>
+    </section>
+  </div>
+
+  <script src="sync.js"></script>
+  <script>
+    const HISTORY_STORAGE_KEY = 'pushup_tracker_session_history';
+    const STREAK_GAP_KEY = 'pushup_tracker_streak_gap';
+    const VARIANT_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4'];
+    let activeRange = '7d', chartMetric = 'pushups', maxStreakGapDays = Number(localStorage.getItem(STREAK_GAP_KEY)) || 3;
+    let usingDemoData = false, demoHistoryCache = [], calendarViewDate = new Date();
+
+    function parseDayKey(dayStr) { const [y, m, d] = dayStr.split('-').map(Number); return new Date(y, m - 1, d); }
+    function getRealHistory() { try { const raw = localStorage.getItem(HISTORY_STORAGE_KEY); const p = raw ? JSON.parse(raw) : []; return Array.isArray(p) ? p : []; } catch (e) { return []; } }
+    function getSessionTimestamp(s) { return Number(s.startTimestamp || s.endTimestamp || (s.date ? Date.parse(s.date) : Date.now())) || Date.now(); }
+    function toDayKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function startOfWeekMonday(d) { const x = startOfDay(d); const day = x.getDay(); x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day)); return x; }
+    function formatDurationShort(sec) { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return h > 0 ? `${h}h ${m}m` : (m > 0 ? `${m}m ${s}s` : `${s}s`); }
+    function getActiveHistory() {
+      return (usingDemoData ? demoHistoryCache : getRealHistory()).map(s => ({ ...s, ts: getSessionTimestamp(s), totalPushups: Number(s.totalPushups || 0), durationSeconds: Number(s.durationSeconds || 0), completedSetsCount: Number(s.completedSetsCount || 0) })).sort((a, b) => b.ts - a.ts);
+    }
+
+    function generateDemoData() {
+      const now = new Date(), sessions = [], variants = [{ name: 'Normal Push-ups', baseReps: 10 }, { name: 'Leg-Raised Push-ups', baseReps: 8 }, { name: 'Incline Push-ups', baseReps: 12 }, { name: 'Diamond / Close-Grip Push-ups', baseReps: 8 }];
+      for (let daysAgo = 44; daysAgo >= 0; daysAgo--) {
+        if ((daysAgo % 3 === 1 && daysAgo > 6) || daysAgo === 2 || daysAgo === 5) continue;
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), [7, 8, 17, 18, 20][daysAgo % 5], (daysAgo * 7) % 50, 10);
+        const roundsExtra = daysAgo < 14 ? 2 : (daysAgo < 28 ? 1 : 0);
+        const setsCompleted = 12 + roundsExtra * 4, durationSec = setsCompleted * 115 + 300;
+        const breakdown = {}; let totalPushups = 0;
+        variants.forEach(v => { const sets = 3 + roundsExtra, reps = sets * v.baseReps; breakdown[v.name] = { sets, reps }; totalPushups += reps; });
+        sessions.push({ id: 'demo_' + daysAgo, date: start.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }), startTime: start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), endTime: new Date(start.getTime() + durationSec * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), startTimestamp: start.getTime(), endTimestamp: start.getTime() + durationSec * 1000, durationSeconds: durationSec, durationFormatted: formatDurationShort(durationSec), totalPushups, completedSetsCount: setsCompleted, variantBreakdown: breakdown });
+      }
+      return sessions;
+    }
+
+    function getWindowBounds(range) {
+      const now = new Date(), todayStart = startOfDay(now);
+      if (range === '7d') { const s = new Date(todayStart); s.setDate(s.getDate() - 6); const pEnd = s.getTime() - 1; const pStart = new Date(s); pStart.setDate(pStart.getDate() - 7); return { startMs: s.getTime(), endMs: now.getTime(), prevStartMs: pStart.getTime(), prevEndMs: pEnd, label: `${s.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${now.toLocaleDateString([], { month: 'short', day: 'numeric' })}`, prevLabel: 'prior 7d' }; }
+      if (range === 'weekly') { const ws = startOfWeekMonday(now); const pEnd = ws.getTime() - 1; const pStart = new Date(ws); pStart.setDate(pStart.getDate() - 7); return { startMs: ws.getTime(), endMs: now.getTime(), prevStartMs: pStart.getTime(), prevEndMs: pEnd, label: `This Week (from ${ws.toLocaleDateString([], { month: 'short', day: 'numeric' })})`, prevLabel: 'last wk' }; }
+      if (range === 'monthly') { const ms = new Date(now.getFullYear(), now.getMonth(), 1); const pms = new Date(now.getFullYear(), now.getMonth() - 1, 1); return { startMs: ms.getTime(), endMs: now.getTime(), prevStartMs: pms.getTime(), prevEndMs: ms.getTime() - 1, label: now.toLocaleDateString([], { month: 'long', year: 'numeric' }), prevLabel: 'last mo' }; }
+      return { startMs: 0, endMs: now.getTime() + 86400000, prevStartMs: null, prevEndMs: null, label: 'All Recorded Sessions', prevLabel: '' };
+    }
+
+    function summarizeSessions(sessions) {
+      let pushups = 0, duration = 0, sets = 0; const daysSet = new Set();
+      sessions.forEach(s => { pushups += s.totalPushups; duration += s.durationSeconds; sets += s.completedSetsCount; daysSet.add(toDayKey(new Date(s.ts))); });
+      return { pushups, duration, sets, count: sessions.length, activeDays: daysSet.size, pace: duration > 0 ? pushups / (duration / 60) : 0 };
+    }
+
+    function formatDelta(cur, prev, suffix) {
+      if (prev === null || prev === undefined) return { text: 'All-time', cls: 'delta-neutral' };
+      if (prev === 0 && cur === 0) return { text: `0% ${suffix}`, cls: 'delta-neutral' };
+      if (prev === 0) return { text: `+100% ${suffix}`, cls: 'delta-up' };
+      const pct = Math.round(((cur - prev) / prev) * 100);
+      return pct > 0 ? { text: `+${pct}% ${suffix}`, cls: 'delta-up' } : (pct < 0 ? { text: `${pct}% ${suffix}`, cls: 'delta-down' } : { text: `0% ${suffix}`, cls: 'delta-neutral' });
+    }
+
+    function renderKPIs(curSess, prevSess, bounds) {
+      const cur = summarizeSessions(curSess), prev = bounds.prevStartMs !== null ? summarizeSessions(prevSess) : null;
+      document.getElementById('kpiPushupsVal').textContent = cur.pushups.toLocaleString();
+      document.getElementById('kpiPushupsSub').textContent = `${cur.count > 0 ? Math.round(cur.pushups / cur.count) : 0} avg reps per session`;
+      setBadge('kpiPushupsDelta', formatDelta(cur.pushups, prev ? prev.pushups : null, bounds.prevLabel));
+      document.getElementById('kpiSessionsVal').textContent = cur.count;
+      document.getElementById('kpiSessionsSub').textContent = `${cur.sets} sets across ${cur.activeDays} active day${cur.activeDays === 1 ? '' : 's'}`;
+      setBadge('kpiSessionsDelta', formatDelta(cur.count, prev ? prev.count : null, bounds.prevLabel));
+      document.getElementById('kpiDurationVal').textContent = formatDurationShort(cur.duration);
+      document.getElementById('kpiDurationSub').textContent = `${formatDurationShort(cur.count > 0 ? Math.round(cur.duration / cur.count) : 0)} avg session length`;
+      setBadge('kpiDurationDelta', formatDelta(cur.duration, prev ? prev.duration : null, bounds.prevLabel));
+      document.getElementById('kpiPaceVal').textContent = cur.pace.toFixed(1);
+      document.getElementById('kpiPaceSub').textContent = `push-ups / min • Best: ${curSess.reduce((mx, s) => Math.max(mx, s.totalPushups), 0)}`;
+      setBadge('kpiPaceDelta', formatDelta(cur.pace, prev ? prev.pace : null, bounds.prevLabel));
+    }
+    function setBadge(id, d) { const el = document.getElementById(id); el.textContent = d.text; el.className = `delta-badge ${d.cls}`; }
+
+    function buildTrendBuckets(allSessions, range) {
+      const now = new Date(), buckets = [];
+      if (range === '7d') {
+        document.getElementById('trendChartTitle').textContent = 'Last 7 Days Volume';
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), key = toDayKey(d);
+          const sum = summarizeSessions(allSessions.filter(s => toDayKey(new Date(s.ts)) === key));
+          buckets.push({ label: d.toLocaleDateString([], { weekday: 'short' }), fullLabel: d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }), pushups: sum.pushups, durationMin: Math.round(sum.duration / 60), sessions: sum.count });
+        }
+      } else if (range === 'weekly') {
+        document.getElementById('trendChartTitle').textContent = 'Weekly Volume Trend (Last 8 Weeks)';
+        const tws = startOfWeekMonday(now);
+        for (let w = 7; w >= 0; w--) {
+          const ws = new Date(tws); ws.setDate(ws.getDate() - w * 7); const we = new Date(ws); we.setDate(we.getDate() + 7);
+          const sum = summarizeSessions(allSessions.filter(s => s.ts >= ws.getTime() && s.ts < we.getTime()));
+          buckets.push({ label: ws.toLocaleDateString([], { month: 'short', day: 'numeric' }), fullLabel: `Week of ${ws.toLocaleDateString([], { month: 'short', day: 'numeric' })}`, pushups: sum.pushups, durationMin: Math.round(sum.duration / 60), sessions: sum.count });
+        }
+      } else if (range === 'monthly') {
+        document.getElementById('trendChartTitle').textContent = 'Monthly Volume Trend (Last 6 Months)';
+        for (let m = 5; m >= 0; m--) {
+          const ms = new Date(now.getFullYear(), now.getMonth() - m, 1), me = new Date(now.getFullYear(), now.getMonth() - m + 1, 1);
+          const sum = summarizeSessions(allSessions.filter(s => s.ts >= ms.getTime() && s.ts < me.getTime()));
+          buckets.push({ label: ms.toLocaleDateString([], { month: 'short' }), fullLabel: ms.toLocaleDateString([], { month: 'long', year: 'numeric' }), pushups: sum.pushups, durationMin: Math.round(sum.duration / 60), sessions: sum.count });
+        }
+      } else {
+        document.getElementById('trendChartTitle').textContent = 'All-Time Monthly Progression';
+        const mm = new Map();
+        [...allSessions].sort((a, b) => a.ts - b.ts).forEach(s => {
+          const d = new Date(s.ts), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          if (!mm.has(k)) mm.set(k, { label: d.toLocaleDateString([], { month: 'short', year: '2-digit' }), fullLabel: d.toLocaleDateString([], { month: 'long', year: 'numeric' }), list: [] });
+          mm.get(k).list.push(s);
+        });
+        if (mm.size === 0) buckets.push({ label: 'No Data', fullLabel: 'No Data', pushups: 0, durationMin: 0, sessions: 0 });
+        else mm.forEach(e => { const sum = summarizeSessions(e.list); buckets.push({ label: e.label, fullLabel: e.fullLabel, pushups: sum.pushups, durationMin: Math.round(sum.duration / 60), sessions: sum.count }); });
+      }
+      return buckets;
+    }
+
+    function renderTrendChart(allSessions) {
+      const container = document.getElementById('trendChartContainer'), svg = document.getElementById('trendSvg'), tooltip = document.getElementById('chartTooltip');
+      const buckets = buildTrendBuckets(allSessions, activeRange), w = container.clientWidth || 600, h = container.clientHeight || 250;
+      const pL = 42, pR = 16, pT = 18, pB = 32, plotW = Math.max(100, w - pL - pR), plotH = Math.max(80, h - pT - pB);
+      const niceMax = Math.ceil(Math.max(10, ...buckets.map(b => chartMetric === 'pushups' ? b.pushups : b.durationMin)) / 10) * 10;
+      let out = '';
+      for (let g = 0; g <= 4; g++) {
+        const y = pT + (plotH * g) / 4;
+        out += `<line x1="${pL}" y1="${y}" x2="${w - pR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" /><text x="${pL - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="11" font-family="monospace">${Math.round(niceMax * (1 - g / 4))}</text>`;
+      }
+      const stepW = plotW / buckets.length, barW = Math.min(44, stepW * 0.56);
+      buckets.forEach((b, idx) => {
+        const v = chartMetric === 'pushups' ? b.pushups : b.durationMin, barH = (v / niceMax) * plotH, x = pL + idx * stepW + (stepW - barW) / 2, y = pT + plotH - barH;
+        out += `<g class="bar-group" data-idx="${idx}" style="cursor:pointer;"><rect x="${pL + idx * stepW}" y="${pT}" width="${stepW}" height="${plotH}" fill="transparent" /><rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, barH)}" rx="6" fill="${v > 0 ? (chartMetric === 'pushups' ? '#3b82f6' : '#10b981') : 'rgba(255,255,255,0.05)'}" /><text x="${x + barW / 2}" y="${h - 10}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${b.label}</text></g>`;
+      });
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = out;
+      svg.querySelectorAll('.bar-group').forEach(el => {
+        el.addEventListener('mouseenter', () => { const b = buckets[Number(el.getAttribute('data-idx'))]; tooltip.innerHTML = `<div style="font-weight:800;margin-bottom:4px;color:#93c5fd;">${b.fullLabel}</div><div>Push-ups: <strong>${b.pushups}</strong></div><div>Duration: <strong>${b.durationMin} min</strong></div><div>Workouts: <strong>${b.sessions}</strong></div>`; tooltip.style.display = 'block'; });
+        el.addEventListener('mousemove', (e) => { const r = container.getBoundingClientRect(); tooltip.style.left = `${Math.min(r.width - 150, Math.max(8, e.clientX - r.left + 12))}px`; tooltip.style.top = `${Math.max(8, e.clientY - r.top - 64)}px`; });
+        el.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+      });
+    }
+
+    function renderVariantBreakdown(sessions) {
+      const container = document.getElementById('variantLayout'), map = {}; let totalReps = 0;
+      sessions.forEach(s => Object.keys(s.variantBreakdown || {}).forEach(name => { if (!map[name]) map[name] = { reps: 0, sets: 0 }; map[name].reps += Number(s.variantBreakdown[name].reps || 0); totalReps += Number(s.variantBreakdown[name].reps || 0); }));
+      const entries = Object.entries(map).sort((a, b) => b[1].reps - a[1].reps);
+      if (!entries.length || totalReps === 0) { container.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:13px;padding:40px 0;">No variant data in this period.</div>`; return; }
+      const size = 140, r = 52, c = 2 * Math.PI * r; let off = 0, circles = '';
+      entries.forEach(([n, d], idx) => { const dash = (d.reps / totalReps) * c; circles += `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${VARIANT_COLORS[idx % VARIANT_COLORS.length]}" stroke-width="18" stroke-dasharray="${dash} ${c - dash}" stroke-dashoffset="${-off}" />`; off += dash; });
+      const legend = entries.map(([n, d], idx) => { const pct = Math.round((d.reps / totalReps) * 100), col = VARIANT_COLORS[idx % VARIANT_COLORS.length]; return `<div class="legend-item"><div class="legend-top"><span class="legend-name"><span class="legend-dot" style="background:${col};"></span>${n}</span><span class="mono" style="color:var(--text-muted);">${d.reps} (${pct}%)</span></div><div class="legend-bar-track"><div class="legend-bar-fill" style="width:${pct}%;background:${col};"></div></div></div>`; }).join('');
+      container.innerHTML = `<div class="donut-wrap"><div style="position:relative;width:140px;height:140px;flex-shrink:0;"><svg width="140" height="140" style="transform:rotate(-90deg);"><circle cx="70" cy="70" r="${r}" fill="none" stroke="#1e293b" stroke-width="18" />${circles}</svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><span class="mono" style="font-size:18px;font-weight:800;">${totalReps}</span><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Reps</span></div></div><div class="variant-legend">${legend}</div></div>`;
+    }
+
+    function renderDeepInsights(allSessions) {
+      const uniqueDays = Array.from(new Set(allSessions.map(s => toDayKey(new Date(s.ts))))).sort();
+      let longestStreak = 0, longestSpanDays = 0, running = 0, runStartDate = null, prevDate = null, gapSum = 0, gapCount = 0;
+      uniqueDays.forEach(dayStr => {
+        const curDate = parseDayKey(dayStr);
+        if (prevDate) {
+          const diffDays = Math.round((curDate - prevDate) / 86400000);
+          gapSum += diffDays; gapCount++;
+          if (diffDays <= maxStreakGapDays) running++; else { running = 1; runStartDate = curDate; }
+        } else { running = 1; runStartDate = curDate; }
+        const span = Math.round((curDate - runStartDate) / 86400000) + 1;
+        if (running > longestStreak || (running === longestStreak && span > longestSpanDays)) { longestStreak = running; longestSpanDays = span; }
+        prevDate = curDate;
+      });
+      let currentStreak = 0, currentSpanDays = 0, currentSub = 'No workouts yet';
+      if (uniqueDays.length > 0) {
+        const todayMidnight = startOfDay(new Date()), lastDate = parseDayKey(uniqueDays[uniqueDays.length - 1]);
+        const daysSinceLast = Math.round((todayMidnight - lastDate) / 86400000);
+        if (daysSinceLast <= maxStreakGapDays) {
+          currentStreak = 1; let streakStart = lastDate;
+          for (let i = uniqueDays.length - 2; i >= 0; i--) {
+            const d1 = parseDayKey(uniqueDays[i + 1]), d0 = parseDayKey(uniqueDays[i]);
+            if (Math.round((d1 - d0) / 86400000) <= maxStreakGapDays) { currentStreak++; streakStart = d0; } else break;
+          }
+          currentSpanDays = Math.round((lastDate - streakStart) / 86400000) + 1;
+          const daysLeft = maxStreakGapDays - daysSinceLast;
+          currentSub = `${currentSpanDays}d span • ${daysSinceLast === 0 ? 'Worked out today' : (daysLeft === 0 ? 'Due today!' : `${daysLeft}d left to keep`)}`;
+        } else currentSub = `Paused (${daysSinceLast}d since last)`;
+      }
+      document.getElementById('statCurrentStreak').innerHTML = `${currentStreak} workout${currentStreak === 1 ? '' : 's'}<span class="stat-row-sub">${currentSub}</span>`;
+      document.getElementById('statLongestStreak').innerHTML = `${longestStreak} workout${longestStreak === 1 ? '' : 's'}<span class="stat-row-sub">${longestStreak > 0 ? longestSpanDays + 'd span (≤' + maxStreakGapDays + 'd gap)' : '—'}</span>`;
+
+      const bt = { 'Morning (5–11am)': 0, 'Afternoon (12–4pm)': 0, 'Evening (5–8pm)': 0, 'Night (9pm–4am)': 0 };
+      allSessions.forEach(s => { const h = new Date(s.ts).getHours(); if (h >= 5 && h < 12) bt['Morning (5–11am)']++; else if (h >= 12 && h < 17) bt['Afternoon (12–4pm)']++; else if (h >= 17 && h < 21) bt['Evening (5–8pm)']++; else bt['Night (9pm–4am)']++; });
+      const topTime = Object.entries(bt).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('statFavTime').innerHTML = `${gapCount > 0 ? `Every ${(gapSum / gapCount).toFixed(1)}d` : '—'}<span class="stat-row-sub">${(topTime && topTime[1] > 0) ? topTime[0] : '—'}</span>`;
+
+      const dowNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dowCounts = [0, 0, 0, 0, 0, 0, 0];
+      allSessions.forEach(s => { dowCounts[new Date(s.ts).getDay()] += s.totalPushups; });
+      const maxDow = Math.max(1, ...dowCounts);
+      document.getElementById('dowBars').innerHTML = dowNames.map((n, i) => `<div class="dow-col" title="${n}: ${dowCounts[i]} push-ups"><div class="dow-bar" style="height:${Math.max(6, Math.round((dowCounts[i] / maxDow) * 100))}%;opacity:${dowCounts[i] > 0 ? 0.9 : 0.15};"></div><span class="dow-lbl">${n[0]}</span></div>`).join('');
+
+      document.getElementById('comparisonTableBody').innerHTML = ['7d', 'weekly', 'monthly'].map(r => {
+        const b = getWindowBounds(r), curSum = summarizeSessions(allSessions.filter(s => s.ts >= b.startMs && s.ts <= b.endMs)), prevSum = summarizeSessions(allSessions.filter(s => s.ts >= b.prevStartMs && s.ts <= b.prevEndMs)), delta = formatDelta(curSum.pushups, prevSum.pushups, '');
+        return `<tr><td>${r === '7d' ? 'Last 7 Days' : (r === 'weekly' ? 'This Week' : 'This Month')}</td><td>${curSum.pushups} <span style="color:var(--text-muted);font-size:11px;">(vs ${prevSum.pushups})</span></td><td>${curSum.count} <span style="color:var(--text-muted);font-size:11px;">(vs ${prevSum.count})</span></td><td><span class="delta-badge ${delta.cls}">${delta.text.trim()}</span></td></tr>`;
+      }).join('');
+
+      const prList = document.getElementById('prList');
+      if (!allSessions.length) prList.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:20px 0;text-align:center;">Complete workouts to unlock personal records.</div>`;
+      else {
+        const bestSess = allSessions.reduce((a, b) => b.totalPushups > a.totalPushups ? b : a), longSess = allSessions.reduce((a, b) => b.durationSeconds > a.durationSeconds ? b : a);
+        const fastSess = allSessions.reduce((a, b) => (b.durationSeconds > 0 ? b.totalPushups / (b.durationSeconds / 60) : 0) > (a.durationSeconds > 0 ? a.totalPushups / (a.durationSeconds / 60) : 0) ? b : a);
+        const dayTotals = {}; allSessions.forEach(s => { const k = toDayKey(new Date(s.ts)); dayTotals[k] = (dayTotals[k] || 0) + s.totalPushups; });
+        const bestDay = Object.entries(dayTotals).sort((a, b) => b[1] - a[1])[0];
+        const fastPace = fastSess.durationSeconds > 0 ? (fastSess.totalPushups / (fastSess.durationSeconds / 60)).toFixed(1) : '0.0';
+        prList.innerHTML = `<div class="stat-row"><span class="stat-row-label">Best Single Session</span><span class="stat-row-val">${bestSess.totalPushups} reps<span class="stat-row-sub">${bestSess.date}</span></span></div><div class="stat-row"><span class="stat-row-label">Best Single Day</span><span class="stat-row-val">${bestDay[1]} reps<span class="stat-row-sub">${bestDay[0]}</span></span></div><div class="stat-row"><span class="stat-row-label">Longest Workout</span><span class="stat-row-val">${formatDurationShort(longSess.durationSeconds)}<span class="stat-row-sub">${longSess.date}</span></span></div><div class="stat-row"><span class="stat-row-label">Peak Pace</span><span class="stat-row-val">${fastPace} / min<span class="stat-row-sub">${fastSess.date}</span></span></div>`;
+      }
+    }
+
+    function renderCalendarHeatmap(allSessions) {
+      const y = calendarViewDate.getFullYear(), m = calendarViewDate.getMonth();
+      document.getElementById('calendarMonthLabel').textContent = calendarViewDate.toLocaleDateString([], { month: 'short', year: 'numeric' });
+      const daysInMonth = new Date(y, m + 1, 0).getDate(), startDow = new Date(y, m, 1).getDay(), dayMap = {}; let maxReps = 1;
+      allSessions.forEach(s => { const d = new Date(s.ts); if (d.getFullYear() === y && d.getMonth() === m) { dayMap[d.getDate()] = (dayMap[d.getDate()] || 0) + s.totalPushups; if (dayMap[d.getDate()] > maxReps) maxReps = dayMap[d.getDate()]; } });
+      let html = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="cal-day-name">${d}</div>`).join('') + '<div class="cal-cell empty"></div>'.repeat(startDow);
+      for (let day = 1; day <= daysInMonth; day++) {
+        const reps = dayMap[day] || 0, r = reps / maxReps;
+        const lvl = reps > 0 ? (r >= 0.75 ? 'lvl-4 has-data' : (r >= 0.5 ? 'lvl-3 has-data' : (r >= 0.25 ? 'lvl-2 has-data' : 'lvl-1 has-data'))) : '';
+        html += `<div class="cal-cell ${lvl}"><span class="cal-date-num">${day}</span>${reps > 0 ? `<span class="cal-reps-val">${reps}</span>` : ''}</div>`;
+      }
+      document.getElementById('calendarGrid').innerHTML = html;
+    }
+
+    function renderSessionsTable(sessions) {
+      const tbody = document.getElementById('sessionsTableBody');
+      if (!sessions.length) { tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No workouts recorded in this timeframe.</td></tr>`; return; }
+      tbody.innerHTML = sessions.map(s => {
+        const pace = s.durationSeconds > 0 ? (s.totalPushups / (s.durationSeconds / 60)).toFixed(1) : '0.0';
+        const vb = Object.entries(s.variantBreakdown || {}).sort((a, b) => b[1].reps - a[1].reps);
+        return `<tr><td style="font-weight:700;">${s.date}</td><td class="mono" style="color:var(--text-muted);font-size:12px;">${s.startTime} → ${s.endTime}</td><td class="mono">${s.durationFormatted || formatDurationShort(s.durationSeconds)}</td><td class="mono">${s.completedSetsCount}</td><td class="mono" style="font-weight:800;color:var(--accent-green);">${s.totalPushups}</td><td class="mono">${pace}/m</td><td><span class="pill-mini">${vb.length ? `${vb[0][0]} (${vb[0][1].reps})` : '—'}</span></td></tr>`;
+      }).join('');
+    }
+
+    function renderDashboard() {
+      const allSessions = getActiveHistory();
+      document.getElementById('emptyBanner').classList.toggle('visible', allSessions.length === 0);
+      const bounds = getWindowBounds(activeRange);
+      document.getElementById('periodRangeLabel').textContent = `Showing: ${bounds.label}`;
+      const curS = allSessions.filter(s => s.ts >= bounds.startMs && s.ts <= bounds.endMs);
+      const prevS = bounds.prevStartMs !== null ? allSessions.filter(s => s.ts >= bounds.prevStartMs && s.ts <= bounds.prevEndMs) : [];
+      renderKPIs(curS, prevS, bounds); renderTrendChart(allSessions); renderVariantBreakdown(curS); renderDeepInsights(allSessions); renderCalendarHeatmap(allSessions); renderSessionsTable(curS);
+    }
+
+    document.getElementById('timeframeTabs').addEventListener('click', (e) => { const b = e.target.closest('.tab-btn'); if (!b) return; document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); activeRange = b.getAttribute('data-range'); renderDashboard(); });
+    document.getElementById('chartMetricToggle').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#chartMetricToggle button').forEach(x => x.classList.remove('active')); b.classList.add('active'); chartMetric = b.getAttribute('data-metric'); renderTrendChart(getActiveHistory()); });
+    document.getElementById('prevMonthBtn').addEventListener('click', () => { calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() - 1, 1); renderCalendarHeatmap(getActiveHistory()); });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => { calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + 1, 1); renderCalendarHeatmap(getActiveHistory()); });
+
+    function toggleDemoMode() {
+      usingDemoData = !usingDemoData; const btn = document.getElementById('demoToggleBtn');
+      if (usingDemoData) { demoHistoryCache = generateDemoData(); btn.classList.add('demo-active'); btn.textContent = '✕ Exit Sample Data'; }
+      else { btn.classList.remove('demo-active'); btn.textContent = '✨ Load Sample Data'; }
+      renderDashboard();
+    }
+    document.getElementById('demoToggleBtn').addEventListener('click', toggleDemoMode);
+    document.getElementById('emptyLoadDemoBtn').addEventListener('click', () => { if (!usingDemoData) toggleDemoMode(); });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(usingDemoData ? getActiveHistory() : WorkoutSync.exportSyncBundle(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `pushup-history-${toDayKey(new Date())}.json`; a.click(); URL.revokeObjectURL(url);
+    });
+    document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFileInput').click());
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = (ev) => { try { const stats = WorkoutSync.importSyncBundle(JSON.parse(ev.target.result)); usingDemoData = false; document.getElementById('demoToggleBtn').classList.remove('demo-active'); document.getElementById('demoToggleBtn').textContent = '✨ Load Sample Data'; renderDashboard(); alert(`Merged! +${stats.added} added, ${stats.removed} removed.`); } catch (err) { alert('Invalid JSON file.'); } };
+      r.readAsText(f);
+    });
+
+    document.getElementById('dashSyncBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('dashSyncBtn'), prev = btn.textContent; btn.textContent = '🔄 Syncing...';
+      try { const stats = await WorkoutSync.smartSync(); usingDemoData = false; document.getElementById('demoToggleBtn').classList.remove('demo-active'); document.getElementById('demoToggleBtn').textContent = '✨ Load Sample Data'; renderDashboard(); btn.textContent = `✓ Synced (+${stats.added}/-${stats.removed})`; setTimeout(() => { btn.textContent = prev; }, 3000); }
+      catch (err) { btn.textContent = prev; alert(`Sync failed: ${err.message}`); }
+    });
+
+    const streakGapSelect = document.getElementById('streakGapSelect');
+    streakGapSelect.value = String(maxStreakGapDays);
+    streakGapSelect.addEventListener('change', (e) => { maxStreakGapDays = Number(e.target.value) || 3; localStorage.setItem(STREAK_GAP_KEY, String(maxStreakGapDays)); renderDeepInsights(getActiveHistory()); });
+
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('resize', () => renderTrendChart(getActiveHistory()));
+    renderDashboard();
+  </script>
+</body>
+</html>

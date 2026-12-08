@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#3b82f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <title>Push-up Routine & Interval Tracker</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #131b2e;
+      --card-border: #1f2d4a;
+      --accent-primary: #3b82f6;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --ring-track: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 24px;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0 16px 0;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .app-title { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; color: var(--text-main); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+      padding: 4px 12px; border-radius: 9999px; background: var(--card-bg);
+      border: 1px solid var(--card-border); color: var(--accent-primary); text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .badge.rest { color: var(--accent-amber); border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.1); }
+    .badge.paused { color: var(--accent-amber); border-color: rgba(245, 158, 11, 0.3); }
+    .badge.active { color: var(--accent-green); border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.1); }
+
+    .session-clock-pill {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 14px;
+      border-radius: 9999px; background: rgba(19, 27, 46, 0.9); border: 1px solid var(--card-border); color: var(--text-main);
+    }
+    .session-clock-pill .label { color: var(--text-muted); font-size: 12px; }
+    .session-clock-pill .time-val { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 700; color: #60a5fa; }
+    .session-clock-pill .divider { color: var(--card-border); }
+
+    .controls-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .end-session-btn {
+      background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5;
+      padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+    }
+    .end-session-btn:hover { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #ffffff; }
+
+    .history-btn, .dashboard-link-btn {
+      background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-main);
+      padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; text-decoration: none;
+    }
+    .history-btn:hover, .dashboard-link-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .dashboard-link-btn { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); color: #93c5fd; }
+
+    .history-count-badge {
+      background: rgba(59, 130, 246, 0.2); color: #60a5fa; padding: 1px 7px; border-radius: 9999px; font-size: 11px; font-weight: 800;
+    }
+
+    .icon-btn {
+      background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-muted);
+      border-radius: 10px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 18px; transition: all 0.15s ease;
+    }
+    .icon-btn:hover, .icon-btn:active { color: var(--text-main); border-color: var(--accent-primary); }
+    .icon-btn.active-glow { border-color: var(--accent-green); color: var(--accent-green); background: rgba(16, 185, 129, 0.12); }
+
+    .split-layout {
+      width: 100%; max-width: 1200px; display: grid; grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px; flex-grow: 1; align-items: stretch; min-height: calc(100vh - 120px);
+    }
+    @media (max-width: 960px) { .split-layout { grid-template-columns: 1fr; gap: 20px; } }
+
+    .routine-panel {
+      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 24px;
+      padding: 24px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      max-height: calc(100vh - 120px);
+    }
+    .panel-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--card-border);
+    }
+    .panel-title { font-size: 20px; font-weight: 800; color: var(--text-main); letter-spacing: -0.3px; }
+    .panel-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+    .stats-pill {
+      background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.25);
+      padding: 8px 16px; border-radius: 14px; font-size: 13px; font-weight: 700; color: var(--accent-primary); text-align: right;
+    }
+    .stats-subline { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+    .stats-subline .elapsed-highlight { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #38bdf8; font-weight: 700; }
+
+    .queue-scroll-area { overflow-y: auto; flex-grow: 1; padding-right: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .queue-item {
+      display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.02); border: 1px solid var(--card-border); transition: all 0.2s ease;
+    }
+    .queue-item.current {
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.18) 0%, rgba(59, 130, 246, 0.05) 100%);
+      border-color: var(--accent-primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+    }
+    .queue-item.completed { opacity: 0.55; background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.04); }
+    .queue-item.completed .item-title { text-decoration: line-through; }
+    .queue-item.is-rest-item { background: rgba(245, 158, 11, 0.06); border-color: rgba(245, 158, 11, 0.25); }
+    .queue-item.is-rest-item.current { background: linear-gradient(90deg, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0.06) 100%); border-color: var(--accent-amber); }
+
+    .item-left { display: flex; align-items: center; gap: 12px; }
+    .item-number {
+      font-size: 13px; font-weight: 800; width: 28px; height: 28px; border-radius: 8px; background: #1c263c;
+      color: var(--text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .queue-item.current .item-number { background: var(--accent-primary); color: white; }
+    .queue-item.is-rest-item.current .item-number { background: var(--accent-amber); color: black; }
+
+    .item-info { display: flex; flex-direction: column; }
+    .item-phase { font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; color: var(--text-muted); }
+    .queue-item.current .item-phase { color: var(--accent-primary); }
+    .item-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+
+    .item-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .item-badge { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: var(--text-main); }
+    .queue-item.current .item-badge { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+    .queue-item.is-rest-item .item-badge { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
+
+    .completion-timestamp {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25); padding: 3px 8px; border-radius: 8px;
+    }
+
+    .timer-panel { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 18px; }
+    .exercise-card {
+      width: 100%; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 24px;
+      padding: 22px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.25); transition: all 0.3s ease;
+    }
+    .exercise-card.active-work { border-color: rgba(59, 130, 246, 0.5); background: linear-gradient(180deg, rgba(59,130,246,0.08) 0%, var(--card-bg) 100%); }
+    .exercise-card.rest-mode { border-color: rgba(245, 158, 11, 0.5); background: linear-gradient(180deg, rgba(245,158,11,0.08) 0%, var(--card-bg) 100%); }
+    .exercise-phase { font-size: 12px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+    .exercise-title { font-size: 28px; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; line-height: 1.2; }
+    .exercise-target { margin-top: 10px; font-size: 22px; font-weight: 700; color: var(--accent-primary); display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .exercise-card.rest-mode .exercise-target { color: var(--accent-amber); }
+    .exercise-target span.rep-count { background: rgba(59, 130, 246, 0.15); padding: 2px 14px; border-radius: 10px; }
+    .exercise-card.rest-mode span.rep-count { background: rgba(245, 158, 11, 0.15); }
+
+    .timer-wrapper { position: relative; width: 280px; height: 280px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .timer-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .timer-circle-bg { fill: none; stroke: var(--ring-track); stroke-width: 14; }
+    .timer-circle-progress { fill: none; stroke: var(--accent-primary); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 785.4; stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s linear, stroke 0.3s ease; }
+    .timer-center { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .time-digits { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 60px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; color: var(--text-main); }
+    .time-status { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    .next-preview {
+      width: 100%; background: rgba(19, 27, 46, 0.6); border: 1px dashed var(--card-border); border-radius: 14px;
+      padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-muted);
+    }
+    .next-preview strong { color: var(--text-main); }
+
+    .button-group { width: 100%; display: flex; gap: 12px; }
+    .btn {
+      padding: 16px 20px; border-radius: 16px; font-size: 16px; font-weight: 700; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s ease;
+    }
+    .btn-primary { flex: 1.5; background: var(--accent-primary); color: white; box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4); }
+    .btn-primary.is-playing { background: #eab308; box-shadow: 0 4px 20px rgba(234, 179, 8, 0.35); color: #000; }
+    .btn-secondary { flex: 1; background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-main); }
+    .btn-icon-only { flex: 0 0 54px; font-size: 18px; }
+
+    .key-tip { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 16px; }
+    .key-badge { display: inline-block; padding: 2px 7px; background: #1e293b; border: 1px solid #334155; border-radius: 4px; font-family: monospace; color: var(--text-main); font-size: 11px; font-weight: bold; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-content { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 24px; max-width: 520px; width: 100%; padding: 26px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7); max-height: 90vh; display: flex; flex-direction: column; }
+    .modal-content.wide { max-width: 680px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border); }
+    .modal-title { font-size: 20px; font-weight: 800; color: var(--text-main); }
+    .modal-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .modal-body-scroll { overflow-y: auto; flex-grow: 1; padding-right: 6px; margin-bottom: 16px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+    .form-group input { width: 100%; background: #0d1322; border: 1px solid var(--card-border); padding: 12px 14px; border-radius: 12px; color: var(--text-main); font-size: 15px; outline: none; }
+    .form-group input:focus { border-color: var(--accent-primary); }
+
+    .history-card { background: rgba(255, 255, 255, 0.02); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .history-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .history-card-date { font-size: 14px; font-weight: 700; color: var(--text-main); }
+    .history-card-time { font-size: 12px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .history-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: rgba(0, 0, 0, 0.25); padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; text-align: center; }
+    .h-stat-item .h-val { font-size: 16px; font-weight: 800; color: var(--accent-primary); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .h-stat-item .h-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-top: 2px; }
+    .history-details-toggle { font-size: 12px; color: var(--accent-primary); cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; }
+    .history-details-panel { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--card-border); font-size: 12px; }
+    .history-details-panel.open { display: block; }
+    .breakdown-row { display: flex; justify-content: space-between; padding: 4px 0; color: var(--text-muted); }
+    .breakdown-row strong { color: var(--text-main); }
+    .empty-history-box { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+    .empty-history-box .icon { font-size: 40px; margin-bottom: 12px; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #25334d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="app-title">Push-Up Tracker</div>
+      <div id="statusBadge" class="badge">
+        <span id="badgeDot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-primary);"></span>
+        <span id="badgeText">Ready</span>
+      </div>
+      <div id="sessionClockPill" class="session-clock-pill">
+        <span class="label">Started:</span>
+        <span id="workoutStartTimeDisplay" class="time-val">Not Started</span>
+        <span class="divider">•</span>
+        <span class="label">Elapsed:</span>
+        <span id="workoutElapsedDisplay" class="time-val">00:00</span>
+      </div>
+    </div>
+
+    <div class="controls-top">
+      <button id="endSessionBtn" class="end-session-btn" title="End current workout and save to history"><span>⏹</span><span>End Session</span></button>
+      <button id="historyBtn" class="history-btn" title="View Past Workout History"><span>📜 History</span><span id="historyBadge" class="history-count-badge">0</span></button>
+      <a href="dashboard.html" class="dashboard-link-btn" title="Open Deep Analytics Dashboard"><span>📊 Dashboard</span></a>
+      <button id="syncBtn" class="history-btn" style="border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7;" title="Sync history between Laptop & Mobile"><span>🔄 Sync</span></button>
+      <button id="notifBtn" class="icon-btn" title="Toggle Background Audio & Push Notifications">🔔</button>
+      <button id="soundBtn" class="icon-btn" title="Toggle Sound (Mute/Unmute)">🔊</button>
+      <button id="settingsBtn" class="icon-btn" title="Workout Routine Settings">⚙️</button>
+      <button id="resetWorkoutBtn" class="icon-btn" title="Restart Entire Workout">↺</button>
+    </div>
+  </header>
+
+  <div class="split-layout">
+    <section class="routine-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Routine Order</h2>
+          <p id="routineStatusSubtitle" class="panel-subtitle">Phase 1 Volume • 12 Sets & Break</p>
+        </div>
+        <div class="stats-pill">
+          <div id="statCompletedSets">0 / 12 Sets Done</div>
+          <div class="stats-subline">
+            <span id="statPushupsCount">0 Push-ups</span>
+            <span>•</span>
+            <span id="statElapsedTime" class="elapsed-highlight">00:00</span>
+          </div>
+        </div>
+      </div>
+      <div id="queueList" class="queue-scroll-area"></div>
+    </section>
+
+    <section class="timer-panel">
+      <div id="exerciseCard" class="exercise-card active-work">
+        <div id="phaseLabel" class="exercise-phase">Phase 1 • Volume Cohort</div>
+        <div id="exerciseTitle" class="exercise-title">Normal Push-ups</div>
+        <div class="exercise-target">Target: <span id="repTarget" class="rep-count">10 Reps</span></div>
+      </div>
+
+      <div id="timerArea" class="timer-wrapper" title="Click or Space to Play/Pause">
+        <svg class="timer-svg" viewBox="0 0 280 280">
+          <circle class="timer-circle-bg" cx="140" cy="140" r="125" />
+          <circle id="timerProgress" class="timer-circle-progress" cx="140" cy="140" r="125" />
+        </svg>
+        <div class="timer-center">
+          <div id="timerDigits" class="time-digits">02:05</div>
+          <div id="timerStatus" class="time-status">Set 1 of 12</div>
+        </div>
+      </div>
+
+      <div class="next-preview">
+        <span>Next Up:</span>
+        <strong id="nextUpText">Normal Push-ups (10 reps)</strong>
+      </div>
+
+      <div class="button-group">
+        <button id="playPauseBtn" class="btn btn-primary" title="Play / Pause (Space)"><span id="playPauseIcon">▶</span><span id="playPauseText">Play / Pause (Space)</span></button>
+        <button id="skipBtn" class="btn btn-secondary" title="Skip to Next Set (X)"><span>⏭</span><span>Skip (X)</span></button>
+        <button id="resetBtn" class="btn btn-secondary btn-icon-only" title="Reset Current Timer (Z)"><span>↺</span></button>
+      </div>
+
+      <div class="key-tip">
+        <span><span class="key-badge">Space</span> Pause / Play</span>
+        <span><span class="key-badge">X</span> Skip Set</span>
+        <span><span class="key-badge">Z</span> Reset Timer</span>
+      </div>
+    </section>
+  </div>
+
+  <div id="historyModal" class="modal-backdrop">
+    <div class="modal-content wide">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Workout History & Statistics</h3>
+          <p class="modal-subtitle">Saved records of your past push-up sessions</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <a href="dashboard.html" class="dashboard-link-btn" style="padding: 6px 12px; font-size: 12px;">📊 Deep Analysis</a>
+          <button id="closeHistoryBtn" class="icon-btn">✕</button>
+        </div>
+      </div>
+      <div id="historyListContainer" class="modal-body-scroll"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--card-border);">
+        <button id="clearHistoryBtn" class="btn btn-secondary" style="font-size: 13px; padding: 10px 14px; color: var(--accent-red); border-color: rgba(239, 68, 68, 0.3);">🗑️ Clear All History</button>
+        <button id="closeHistoryFooterBtn" class="btn btn-primary" style="font-size: 13px; padding: 10px 20px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Timer & Rep Settings</h3>
+          <p class="modal-subtitle">Configure routine intervals and push-up targets</p>
+        </div>
+        <button id="closeModalBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body-scroll">
+        <div class="form-group">
+          <label>Set Interval (Standard Sets)</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="number" id="setIntervalMinutes" min="0" max="10" value="2" style="width: 50%;">
+            <input type="number" id="setIntervalSeconds" min="0" max="59" value="5" style="width: 50%;">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Long Break Duration (Minutes)</label>
+          <input type="number" id="longBreakMinutes" min="1" max="15" value="5">
+        </div>
+        <div class="form-group">
+          <label>Phase 2 Interval Between Sets (Seconds)</label>
+          <input type="number" id="phase2IntervalSec" min="30" max="300" value="120">
+        </div>
+        <div class="form-group">
+          <label>4th Push-up Variant Name</label>
+          <input type="text" id="variant4NameInput" value="Diamond / Close-Grip Push-ups">
+        </div>
+      </div>
+      <button id="saveSettingsBtn" class="btn btn-primary" style="width: 100%;">Save & Apply</button>
+    </div>
+  </div>
+
+  <div id="syncModal" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Smart Device Sync</h3>
+          <p class="modal-subtitle">Tombstone-aware merge (deletions stay deleted)</p>
+        </div>
+        <button id="closeSyncBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body-scroll">
+        <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 14px; padding: 14px; margin-bottom: 16px;">
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Last Synced</div>
+          <div id="lastSyncDisplay" style="font-size: 14px; font-weight: 700; color: var(--text-main); font-family: monospace;">Never</div>
+          <div id="syncStatusMsg" style="font-size: 12px; color: #6ee7b7; margin-top: 6px;"></div>
+          <div id="offlineCacheStatus" style="font-size: 12px; color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.1);"></div>
+        </div>
+        <div class="form-group">
+          <label>GitHub Personal Access Token (<code style="font-size:11px;">gist</code> scope)</label>
+          <input type="password" id="gistTokenInput" placeholder="ghp_... or github_pat_...">
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+            Paste the same token on your laptop and phone. Your private Gist (<code style="font-size:11px;">workout-tracker-sync.json</code>) is auto-created and auto-found!
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Secret Gist ID <span style="font-weight:normal;">(optional — auto-filled)</span></label>
+          <input type="text" id="gistIdInput" placeholder="Auto-detected on first sync">
+        </div>
+        <button id="runSyncNowBtn" class="btn btn-primary" style="width: 100%; margin-bottom: 16px; background: var(--accent-green); box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);">🔄 Sync with GitHub Gist</button>
+        <div style="border-top: 1px dashed var(--card-border); padding-top: 14px;">
+          <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Offline File Backup / Merge</div>
+          <div style="display: flex; gap: 8px;">
+            <button id="exportSyncFileBtn" class="btn btn-secondary" style="font-size: 13px; padding: 10px;">⬇ Export Sync File</button>
+            <button id="importSyncFileBtn" class="btn btn-secondary" style="font-size: 13px; padding: 10px;">⬆ Merge Sync File</button>
+            <input type="file" id="importSyncFileInput" accept=".json" style="display: none;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="sync.js"></script>
+  <script>
+    class SoundEngine {
+      constructor() { this.ctx = null; this.muted = false; }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      playTone(freq, type = 'sine', duration = 0.15, volume = 0.25) {
+        if (this.muted) return;
+        this.init();
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      }
+      countdownTick() { this.playTone(440, 'triangle', 0.12, 0.2); }
+      goTone() { this.playTone(880, 'sine', 0.25, 0.4); setTimeout(() => this.playTone(1174.66, 'sine', 0.35, 0.35), 120); }
+      sessionDoneTone() {
+        this.playTone(523.25, 'triangle', 0.2, 0.3);
+        setTimeout(() => this.playTone(659.25, 'triangle', 0.2, 0.3), 150);
+        setTimeout(() => this.playTone(783.99, 'triangle', 0.2, 0.3), 300);
+        setTimeout(() => this.playTone(1046.50, 'triangle', 0.4, 0.4), 450);
+      }
+    }
+    const sound = new SoundEngine();
+
+    let timerWorker = null;
+    if (window.Worker) {
+      try {
+        const workerCode = `let id=null;self.onmessage=e=>{if(e.data==='start'){if(!id)id=setInterval(()=>self.postMessage('tick'),1000);}else if(e.data==='stop'){if(id){clearInterval(id);id=null;}}};`;
+        const blob = new Blob([workerCode], { type: 'application/javascript' });
+        timerWorker = new Worker(URL.createObjectURL(blob));
+        timerWorker.onmessage = (e) => { if (e.data === 'tick' && timerRunning) syncAndTick(); };
+      } catch (err) {}
+    }
+
+    let wakeLock = null;
+    async function requestWakeLock() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+    function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+    let notificationsEnabled = false;
+    function initNotifications() {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        notificationsEnabled = true;
+        document.getElementById('notifBtn').classList.add('active-glow');
+      }
+    }
+    function toggleNotifications() {
+      if (!('Notification' in window)) return alert("Desktop notifications are not supported.");
+      if (Notification.permission === 'granted') {
+        notificationsEnabled = !notificationsEnabled;
+      } else if (Notification.permission !== 'denied') {
+        Notification.requestPermission().then(p => {
+          notificationsEnabled = (p === 'granted');
+          document.getElementById('notifBtn').classList.toggle('active-glow', notificationsEnabled);
+        });
+        return;
+      }
+      document.getElementById('notifBtn').classList.toggle('active-glow', notificationsEnabled);
+    }
+    initNotifications();
+
+    function sendBackgroundNotification(title, body) {
+      if (notificationsEnabled && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body }); } catch (e) {}
+      }
+    }
+
+    const VARIANTS = [
+      { id: 'v1', name: 'Normal Push-ups', reps: 10 },
+      { id: 'v2', name: 'Leg-Raised Push-ups', reps: 8 },
+      { id: 'v3', name: 'Incline Push-ups', reps: 12 },
+      { id: 'v4', name: 'Diamond / 4th Variant', reps: 8 },
+    ];
+
+    let config = { setIntervalSec: 125, phase1RestSec: 300, phase2IntervalSec: 120, phase2CircuitBreakSec: 300, variant4Name: 'Diamond / Close-Grip Push-ups' };
+
+    function buildPhase1Steps() {
+      const steps = [];
+      VARIANTS.forEach((variant) => {
+        for (let s = 1; s <= 3; s++) {
+          steps.push({ phase: 'Phase 1 • Volume', title: variant.id === 'v4' ? config.variant4Name : variant.name, reps: variant.reps, subtitle: `Set ${s} of 3`, duration: config.setIntervalSec, isRest: false, variantId: variant.id, completedAt: null });
+        }
+      });
+      steps.push({ phase: 'Intermission', title: 'Mid-Workout 5-Minute Break', reps: 0, subtitle: 'Catch your breath & hydrate', duration: config.phase1RestSec, isRest: true, variantId: 'rest', completedAt: null });
+      return steps;
+    }
+
+    let currentRoundInPhase2 = 1;
+    function generatePhase2CircuitRound(roundNum) {
+      const steps = [];
+      VARIANTS.forEach((variant) => {
+        steps.push({ phase: `Phase 2 • Circuit Round ${roundNum}`, title: variant.id === 'v4' ? config.variant4Name : variant.name, reps: variant.reps, subtitle: `Circuit Set`, duration: config.phase2IntervalSec, isRest: false, variantId: variant.id, completedAt: null });
+      });
+      if (roundNum % 2 === 0) {
+        steps.push({ phase: `Phase 2 • Circuit Break`, title: '5-Minute Circuit Rest', reps: 0, subtitle: `Completed Round ${roundNum}`, duration: config.phase2CircuitBreakSec, isRest: true, variantId: 'rest', completedAt: null });
+      }
+      return steps;
+    }
+
+    let schedule = buildPhase1Steps();
+    let currentIndex = 0;
+    let timeRemaining = schedule[0].duration;
+    let timerRunning = false;
+    let timerInterval = null;
+    let pushupsCompleted = 0;
+    let currentSetEndTime = null;
+    let workoutStartTime = null;
+    let sessionClockInterval = null;
+
+    const statusBadge = document.getElementById('statusBadge');
+    const badgeText = document.getElementById('badgeText');
+    const badgeDot = document.getElementById('badgeDot');
+    const workoutStartTimeDisplay = document.getElementById('workoutStartTimeDisplay');
+    const workoutElapsedDisplay = document.getElementById('workoutElapsedDisplay');
+    const exerciseCard = document.getElementById('exerciseCard');
+    const phaseLabel = document.getElementById('phaseLabel');
+    const exerciseTitle = document.getElementById('exerciseTitle');
+    const repTarget = document.getElementById('repTarget');
+    const timerArea = document.getElementById('timerArea');
+    const timerDigits = document.getElementById('timerDigits');
+    const timerStatus = document.getElementById('timerStatus');
+    const timerProgress = document.getElementById('timerProgress');
+    const nextUpText = document.getElementById('nextUpText');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseText = document.getElementById('playPauseText');
+    const skipBtn = document.getElementById('skipBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const queueList = document.getElementById('queueList');
+    const statCompletedSets = document.getElementById('statCompletedSets');
+    const statPushupsCount = document.getElementById('statPushupsCount');
+    const statElapsedTime = document.getElementById('statElapsedTime');
+    const routineStatusSubtitle = document.getElementById('routineStatusSubtitle');
+    const endSessionBtn = document.getElementById('endSessionBtn');
+    const historyBtn = document.getElementById('historyBtn');
+    const historyBadge = document.getElementById('historyBadge');
+    const notifBtn = document.getElementById('notifBtn');
+    const historyModal = document.getElementById('historyModal');
+    const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+    const closeHistoryFooterBtn = document.getElementById('closeHistoryFooterBtn');
+    const historyListContainer = document.getElementById('historyListContainer');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const resetWorkoutBtn = document.getElementById('resetWorkoutBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const setIntervalMinutes = document.getElementById('setIntervalMinutes');
+    const setIntervalSeconds = document.getElementById('setIntervalSeconds');
+    const longBreakMinutes = document.getElementById('longBreakMinutes');
+    const phase2IntervalSec = document.getElementById('phase2IntervalSec');
+    const variant4NameInput = document.getElementById('variant4NameInput');
+
+    const CIRCUMFERENCE = 2 * Math.PI * 125;
+
+    function formatTime(seconds) {
+      return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+
+    function formatElapsed(totalSec) {
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return h > 0 ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getElapsedSeconds() {
+      return workoutStartTime ? Math.max(0, Math.floor((Date.now() - workoutStartTime.getTime()) / 1000)) : 0;
+    }
+
+    function updateSessionClocks() {
+      if (!workoutStartTime) {
+        workoutStartTimeDisplay.textContent = 'Not Started';
+        workoutElapsedDisplay.textContent = '00:00';
+        statElapsedTime.textContent = '00:00';
+        return;
+      }
+      const formatted = formatElapsed(getElapsedSeconds());
+      workoutElapsedDisplay.textContent = formatted;
+      statElapsedTime.textContent = formatted;
+    }
+
+    function getStoredHistory() { return WorkoutSync.getSessions(); }
+    function updateHistoryBadge() { historyBadge.textContent = getStoredHistory().length; }
+
+    function endCurrentSession() {
+      if (!workoutStartTime && pushupsCompleted === 0) {
+        alert("No workout session has been started yet. Press Space to start your workout!");
+        return;
+      }
+      const elapsedSec = getElapsedSeconds();
+      const formattedElapsed = formatElapsed(elapsedSec);
+      if (!confirm(`End this workout session and save to history?\n\n• Total Push-ups: ${pushupsCompleted}\n• Completed Sets: ${currentIndex}\n• Total Time: ${formattedElapsed}`)) return;
+
+      const now = new Date();
+      const variantCounts = {};
+      for (let i = 0; i < currentIndex; i++) {
+        const step = schedule[i];
+        if (step && !step.isRest) {
+          if (!variantCounts[step.title]) variantCounts[step.title] = { sets: 0, reps: 0 };
+          variantCounts[step.title].sets++;
+          variantCounts[step.title].reps += step.reps;
+        }
+      }
+
+      WorkoutSync.addSession({
+        id: 'session_' + Date.now(),
+        date: now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }),
+        startTime: workoutStartTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        endTime: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        startTimestamp: workoutStartTime.getTime(),
+        endTimestamp: now.getTime(),
+        durationSeconds: elapsedSec,
+        durationFormatted: formattedElapsed,
+        totalPushups: pushupsCompleted,
+        completedSetsCount: currentIndex,
+        variantBreakdown: variantCounts
+      });
+      updateHistoryBadge();
+      sound.sessionDoneTone();
+      releaseWakeLock();
+      stopAllTimerLoops();
+      timerRunning = false;
+      currentSetEndTime = null;
+      currentIndex = 0;
+      workoutStartTime = null;
+      pushupsCompleted = 0;
+      currentRoundInPhase2 = 1;
+      schedule = buildPhase1Steps();
+      timeRemaining = schedule[0].duration;
+      document.title = 'Push-up Routine & Interval Tracker';
+      renderCurrentStep();
+      renderHistoryModal();
+      historyModal.classList.add('open');
+    }
+
+    function renderHistoryModal() {
+      const history = getStoredHistory();
+      historyBadge.textContent = history.length;
+      if (history.length === 0) {
+        historyListContainer.innerHTML = `<div class="empty-history-box"><div class="icon">📋</div><div style="font-size:16px;font-weight:700;color:var(--text-main);margin-bottom:6px;">No Workout Sessions Yet</div><p style="font-size:13px;">Complete your push-up sets and click "End Session" to save here.</p></div>`;
+        return;
+      }
+
+      let totalLifetimePushups = 0, totalLifetimeSeconds = 0;
+      history.forEach(item => { totalLifetimePushups += item.totalPushups || 0; totalLifetimeSeconds += item.durationSeconds || 0; });
+
+      let html = `
+        <div style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 14px; padding: 14px; margin-bottom: 16px; display: flex; justify-content: space-around; text-align: center;">
+          <div><div style="font-size:20px;font-weight:800;color:var(--accent-primary);font-family:monospace;">${history.length}</div><div style="font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:700;">Sessions Logged</div></div>
+          <div style="border-left:1px solid rgba(255,255,255,0.1);padding-left:16px;"><div style="font-size:20px;font-weight:800;color:var(--accent-green);font-family:monospace;">${totalLifetimePushups}</div><div style="font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:700;">Total Push-ups</div></div>
+          <div style="border-left:1px solid rgba(255,255,255,0.1);padding-left:16px;"><div style="font-size:20px;font-weight:800;color:#38bdf8;font-family:monospace;">${formatElapsed(totalLifetimeSeconds)}</div><div style="font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:700;">Total Time</div></div>
+        </div>`;
+
+      history.forEach((session, idx) => {
+        const breakdownHtml = Object.keys(session.variantBreakdown || {}).map(name => {
+          const v = session.variantBreakdown[name];
+          return `<div class="breakdown-row"><span>${name}</span><strong>${v.sets} sets • ${v.reps} reps</strong></div>`;
+        }).join('');
+
+        html += `
+          <div class="history-card">
+            <div class="history-card-header">
+              <div><span class="history-card-date">Session #${history.length - idx} • ${session.date}</span></div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="history-card-time">${session.startTime} → ${session.endTime}</span>
+                <button onclick="deleteSingleSession('${session.id}')" title="Delete this workout (synced across devices)" style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; border-radius:6px; padding:2px 7px; font-size:11px; cursor:pointer;">🗑️</button>
+              </div>
+            </div>
+            <div class="history-stats-grid">
+              <div class="h-stat-item"><div class="h-val">${session.totalPushups}</div><div class="h-lbl">Push-ups</div></div>
+              <div class="h-stat-item"><div class="h-val">${session.durationFormatted}</div><div class="h-lbl">Duration</div></div>
+              <div class="h-stat-item"><div class="h-val">${session.completedSetsCount}</div><div class="h-lbl">Sets Done</div></div>
+            </div>
+            <div class="history-details-toggle" onclick="toggleHistoryDetails('hist_det_${idx}', this)"><span>View Variant Breakdown</span> <span>▼</span></div>
+            <div id="hist_det_${idx}" class="history-details-panel">
+              <div style="font-weight:700;color:var(--text-main);margin-bottom:6px;font-size:11px;text-transform:uppercase;">Volume per Variant:</div>
+              ${breakdownHtml || '<span style="color:var(--text-muted);">No variant breakdown recorded.</span>'}
+            </div>
+          </div>`;
+      });
+      historyListContainer.innerHTML = html;
+    }
+
+    window.toggleHistoryDetails = function(panelId, toggleEl) {
+      const panel = document.getElementById(panelId);
+      if (!panel) return;
+      panel.classList.toggle('open');
+      toggleEl.innerHTML = panel.classList.contains('open') ? `<span>Hide Variant Breakdown</span> <span>▲</span>` : `<span>View Variant Breakdown</span> <span>▼</span>`;
+    };
+
+    function renderCurrentStep() {
+      if (currentIndex >= schedule.length) {
+        currentRoundInPhase2++;
+        schedule.push(...generatePhase2CircuitRound(currentRoundInPhase2));
+      }
+      const step = schedule[currentIndex];
+      const nextStep = schedule[currentIndex + 1] || { title: 'Next Circuit Round', reps: 10 };
+
+      phaseLabel.textContent = step.phase;
+      exerciseTitle.textContent = step.title;
+
+      if (step.isRest) {
+        repTarget.textContent = 'REST & RECOVER';
+        exerciseCard.className = 'exercise-card rest-mode';
+        statusBadge.className = 'badge rest';
+        badgeText.textContent = timerRunning ? 'Resting' : 'Rest Paused';
+        badgeDot.style.background = 'var(--accent-amber)';
+        timerProgress.style.stroke = 'var(--accent-amber)';
+      } else {
+        repTarget.textContent = `${step.reps} Reps`;
+        exerciseCard.className = 'exercise-card active-work';
+        if (timerRunning) { statusBadge.className = 'badge active'; badgeText.textContent = 'Running'; badgeDot.style.background = 'var(--accent-green)'; }
+        else if (workoutStartTime) { statusBadge.className = 'badge paused'; badgeText.textContent = 'Paused'; badgeDot.style.background = 'var(--accent-amber)'; }
+        else { statusBadge.className = 'badge'; badgeText.textContent = 'Ready'; badgeDot.style.background = 'var(--accent-primary)'; }
+        timerProgress.style.stroke = 'var(--accent-primary)';
+      }
+
+      if (timerRunning) {
+        playPauseBtn.classList.add('is-playing'); playPauseIcon.textContent = '⏸'; playPauseText.textContent = 'Pause (Space)';
+      } else {
+        playPauseBtn.classList.remove('is-playing'); playPauseIcon.textContent = '▶';
+        playPauseText.textContent = (!workoutStartTime) ? 'Start (Space)' : 'Resume (Space)';
+      }
+
+      const formattedTimeStr = formatTime(timeRemaining);
+      timerDigits.textContent = formattedTimeStr;
+      timerStatus.textContent = `${step.subtitle || `Step ${currentIndex + 1}`}`;
+      document.title = timerRunning ? `(${formattedTimeStr}) ${step.title} | Push-Up Tracker` : (workoutStartTime ? `[Paused] Push-Up Tracker` : 'Push-up Routine & Interval Tracker');
+      nextUpText.textContent = nextStep.isRest ? `Rest (${formatTime(nextStep.duration)})` : `${nextStep.title} (${nextStep.reps} reps)`;
+      timerProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - Math.max(0, timeRemaining / step.duration));
+
+      renderRoutineQueue();
+      updateSessionClocks();
+    }
+
+    function renderRoutineQueue() {
+      queueList.innerHTML = '';
+      statCompletedSets.textContent = `${currentIndex} / ${schedule.length} Done`;
+      statPushupsCount.textContent = `${pushupsCompleted} Push-ups`;
+      routineStatusSubtitle.textContent = currentIndex < 12 ? `Phase 1 Volume • Set ${currentIndex + 1} of 12` : (currentIndex === 12 ? `Phase 1 Complete • 5-Minute Break` : `Phase 2 Burnout • Circuit Round ${currentRoundInPhase2}`);
+
+      schedule.forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = `queue-item ${i === currentIndex ? 'current' : ''} ${i < currentIndex ? 'completed' : ''} ${item.isRest ? 'is-rest-item' : ''}`;
+        row.id = `queue-step-${i}`;
+        const timestampHtml = item.completedAt ? `<span class="completion-timestamp">✓ ${item.completedAt}</span>` : '';
+        row.innerHTML = `
+          <div class="item-left"><div class="item-number">${i < currentIndex ? '✓' : (i + 1)}</div><div class="item-info"><span class="item-phase">${item.phase}</span><span class="item-title">${item.title}</span></div></div>
+          <div class="item-right"><span class="item-badge">${item.isRest ? formatTime(item.duration) + ' Rest' : item.reps + ' reps'}</span>${timestampHtml}</div>`;
+        queueList.appendChild(row);
+      });
+      const activeEl = document.getElementById(`queue-step-${currentIndex}`);
+      if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function stopAllTimerLoops() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      if (sessionClockInterval) { clearInterval(sessionClockInterval); sessionClockInterval = null; }
+      if (timerWorker) timerWorker.postMessage('stop');
+    }
+
+    function startTimer() {
+      sound.init();
+      timerRunning = true;
+      requestWakeLock();
+      if (!workoutStartTime) {
+        workoutStartTime = new Date();
+        workoutStartTimeDisplay.textContent = workoutStartTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      currentSetEndTime = Date.now() + (timeRemaining * 1000);
+      if (timerWorker) timerWorker.postMessage('start');
+      if (!timerInterval) timerInterval = setInterval(syncAndTick, 1000);
+      if (!sessionClockInterval) sessionClockInterval = setInterval(updateSessionClocks, 1000);
+      renderCurrentStep();
+    }
+
+    function pauseTimer() {
+      timerRunning = false;
+      stopAllTimerLoops();
+      releaseWakeLock();
+      if (currentSetEndTime) {
+        timeRemaining = Math.max(0, Math.ceil((currentSetEndTime - Date.now()) / 1000));
+        currentSetEndTime = null;
+      }
+      renderCurrentStep();
+    }
+
+    function togglePausePlay() { timerRunning ? pauseTimer() : startTimer(); }
+
+    function syncAndTick() {
+      if (!timerRunning || !currentSetEndTime) return;
+      timeRemaining = Math.max(0, Math.ceil((currentSetEndTime - Date.now()) / 1000));
+      if (timeRemaining <= 3 && timeRemaining > 0) sound.countdownTick();
+      if (timeRemaining <= 0) { advanceSet(true); return; }
+      renderCurrentStep();
+    }
+
+    function advanceSet() {
+      const finishedStep = schedule[currentIndex];
+      finishedStep.completedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      if (!finishedStep.isRest) pushupsCompleted += finishedStep.reps;
+      currentIndex++;
+      if (currentIndex >= schedule.length) { currentRoundInPhase2++; schedule.push(...generatePhase2CircuitRound(currentRoundInPhase2)); }
+      const nextActiveStep = schedule[currentIndex];
+      timeRemaining = nextActiveStep.duration;
+      if (timerRunning) currentSetEndTime = Date.now() + (timeRemaining * 1000);
+      sound.goTone();
+      sendBackgroundNotification(nextActiveStep.isRest ? "☕ Rest Interval Started" : "🔔 Set Started!", nextActiveStep.isRest ? "5-minute break." : `Step ${currentIndex + 1}: ${nextActiveStep.title} (${nextActiveStep.reps} reps).`);
+      renderCurrentStep();
+    }
+
+    function handleVisibilityOrFocusChange() {
+      if (!timerRunning || !currentSetEndTime) { updateSessionClocks(); return; }
+      const now = Date.now();
+      if (now >= currentSetEndTime) syncAndTick();
+      else { timeRemaining = Math.max(0, Math.ceil((currentSetEndTime - now) / 1000)); renderCurrentStep(); }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityOrFocusChange);
+    window.addEventListener('focus', handleVisibilityOrFocusChange);
+
+    function resetCurrentTimer() {
+      timeRemaining = schedule[currentIndex].duration;
+      if (timerRunning) currentSetEndTime = Date.now() + (timeRemaining * 1000);
+      renderCurrentStep();
+    }
+
+    function resetEntireRoutine() {
+      if (confirm('Restart the entire push-up routine from Set 1?')) {
+        stopAllTimerLoops(); releaseWakeLock();
+        timerRunning = false; currentSetEndTime = null; currentIndex = 0; workoutStartTime = null;
+        pushupsCompleted = 0; currentRoundInPhase2 = 1; schedule = buildPhase1Steps();
+        timeRemaining = schedule[0].duration; document.title = 'Push-up Routine & Interval Tracker';
+        renderCurrentStep();
+      }
+    }
+
+    playPauseBtn.addEventListener('click', togglePausePlay);
+    timerArea.addEventListener('click', togglePausePlay);
+    skipBtn.addEventListener('click', () => advanceSet());
+    resetBtn.addEventListener('click', resetCurrentTimer);
+    resetWorkoutBtn.addEventListener('click', resetEntireRoutine);
+    endSessionBtn.addEventListener('click', endCurrentSession);
+    notifBtn.addEventListener('click', toggleNotifications);
+    historyBtn.addEventListener('click', () => { renderHistoryModal(); historyModal.classList.add('open'); });
+    closeHistoryBtn.addEventListener('click', () => historyModal.classList.remove('open'));
+    closeHistoryFooterBtn.addEventListener('click', () => historyModal.classList.remove('open'));
+
+    window.deleteSingleSession = function(sessionId) {
+      if (confirm('Delete this workout from history? (Deletion will also sync to your other device.)')) {
+        WorkoutSync.deleteSessionById(sessionId);
+        renderHistoryModal();
+        updateHistoryBadge();
+      }
+    };
+
+    clearHistoryBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to delete all saved workout history?')) {
+        WorkoutSync.clearAllSessions();
+        renderHistoryModal();
+        updateHistoryBadge();
+      }
+    });
+
+    const syncBtn = document.getElementById('syncBtn');
+    const syncModal = document.getElementById('syncModal');
+    const closeSyncBtn = document.getElementById('closeSyncBtn');
+    const gistTokenInput = document.getElementById('gistTokenInput');
+    const gistIdInput = document.getElementById('gistIdInput');
+    const lastSyncDisplay = document.getElementById('lastSyncDisplay');
+    const syncStatusMsg = document.getElementById('syncStatusMsg');
+    const runSyncNowBtn = document.getElementById('runSyncNowBtn');
+    const exportSyncFileBtn = document.getElementById('exportSyncFileBtn');
+    const importSyncFileBtn = document.getElementById('importSyncFileBtn');
+    const importSyncFileInput = document.getElementById('importSyncFileInput');
+
+    function refreshSyncModalInfo() {
+      const lastTs = WorkoutSync.getLastSyncTime();
+      lastSyncDisplay.textContent = lastTs ? new Date(lastTs).toLocaleString() : 'Never';
+      const gistCfg = WorkoutSync.getGistConfig();
+      gistTokenInput.value = gistCfg.token || '';
+      gistIdInput.value = gistCfg.gistId || '';
+      syncStatusMsg.textContent = '';
+
+      const offlineEl = document.getElementById('offlineCacheStatus');
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        if (navigator.serviceWorker.controller) {
+          offlineEl.innerHTML = `<span style="color:#6ee7b7;">✓ Offline Mode Active</span> — works without internet.`;
+        } else {
+          offlineEl.innerHTML = `<span style="color:#fbbf24;">⏳ Caching for offline...</span> Reload once on HTTPS.`;
+        }
+      } else {
+        offlineEl.innerHTML = `<span style="color:#94a3b8;">Host on GitHub Pages / Netlify for 1-tap offline PWA install.</span>`;
+      }
+    }
+
+    syncBtn.addEventListener('click', () => { refreshSyncModalInfo(); syncModal.classList.add('open'); });
+    closeSyncBtn.addEventListener('click', () => syncModal.classList.remove('open'));
+    runSyncNowBtn.addEventListener('click', async () => {
+      const tokenVal = gistTokenInput.value.trim();
+      const gistIdVal = gistIdInput.value.trim();
+      WorkoutSync.setGistConfig(tokenVal, gistIdVal);
+      syncStatusMsg.style.color = '#93c5fd';
+      syncStatusMsg.textContent = 'Syncing with Private GitHub Gist...';
+      try {
+        const stats = await WorkoutSync.syncWithGist(tokenVal, gistIdVal);
+        if (stats.gistId) gistIdInput.value = stats.gistId;
+        updateHistoryBadge();
+        lastSyncDisplay.textContent = new Date().toLocaleString();
+        syncStatusMsg.style.color = '#6ee7b7';
+        syncStatusMsg.textContent = `✓ Synced! +${stats.added} added, ${stats.removed} removed, ${stats.total} total sessions.`;
+      } catch (err) {
+        syncStatusMsg.style.color = '#fca5a5';
+        syncStatusMsg.textContent = `Sync failed: ${err.message}`;
+      }
+    });
+
+    exportSyncFileBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(WorkoutSync.exportSyncBundle(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `workout-sync-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    });
+    importSyncFileBtn.addEventListener('click', () => importSyncFileInput.click());
+    importSyncFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const stats = WorkoutSync.importSyncBundle(JSON.parse(ev.target.result));
+          updateHistoryBadge();
+          syncStatusMsg.style.color = '#6ee7b7';
+          syncStatusMsg.textContent = `✓ File merged! +${stats.added} added, ${stats.removed} removed, ${stats.total} total.`;
+        } catch (err) { syncStatusMsg.style.color = '#fca5a5'; syncStatusMsg.textContent = 'Invalid sync JSON file.'; }
+      };
+      reader.readAsText(file);
+    });
+
+    soundBtn.addEventListener('click', () => { sound.muted = !sound.muted; soundBtn.textContent = sound.muted ? '🔇' : '🔊'; });
+    window.addEventListener('keydown', (e) => {
+      if (settingsModal.classList.contains('open') || historyModal.classList.contains('open') || syncModal.classList.contains('open')) return;
+      if (e.code === 'Space') { e.preventDefault(); togglePausePlay(); }
+      else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); resetCurrentTimer(); }
+      else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); advanceSet(); }
+    });
+
+    settingsBtn.addEventListener('click', () => {
+      settingsModal.classList.add('open');
+      setIntervalMinutes.value = Math.floor(config.setIntervalSec / 60);
+      setIntervalSeconds.value = config.setIntervalSec % 60;
+      longBreakMinutes.value = Math.floor(config.phase1RestSec / 60);
+      phase2IntervalSec.value = config.phase2IntervalSec;
+      variant4NameInput.value = config.variant4Name;
+    });
+    closeModalBtn.addEventListener('click', () => settingsModal.classList.remove('open'));
+    saveSettingsBtn.addEventListener('click', () => {
+      config.setIntervalSec = ((parseInt(setIntervalMinutes.value) || 2) * 60) + (parseInt(setIntervalSeconds.value) || 5);
+      config.phase1RestSec = (parseInt(longBreakMinutes.value) || 5) * 60;
+      config.phase2IntervalSec = parseInt(phase2IntervalSec.value) || 120;
+      config.variant4Name = variant4NameInput.value.trim() || '4th Variant Push-ups';
+      schedule = buildPhase1Steps();
+      timeRemaining = schedule[currentIndex].duration;
+      if (timerRunning) currentSetEndTime = Date.now() + (timeRemaining * 1000);
+      settingsModal.classList.remove('open');
+      renderCurrentStep();
+    });
+
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    updateHistoryBadge();
+    renderCurrentStep();
+  </script>
+</body>
+</html>

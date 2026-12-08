@@ -1,0 +1,19 @@
+{
+  "name": "Push-Up Workout Tracker",
+  "short_name": "workoutTracker",
+  "description": "Interval timer, set tracker, analytics dashboard, and local sync for push-up routines.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d16",
+  "theme_color": "#3b82f6",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23090d16'/%3E%3Ccircle cx='96' cy='96' r='64' fill='none' stroke='%233b82f6' stroke-width='14'/%3E%3Ctext x='96' y='112' font-family='sans-serif' font-size='56' font-weight='bold' fill='%23f1f5f9' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
